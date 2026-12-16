@@ -26,6 +26,33 @@ Vite's `server` and `preview` headers apply only to those local commands. Produc
 
 Chat, transcription, and speech go through the local safe bubble after operator sign-in. The session cookie is HttpOnly, SameSite=Strict, and expires after eight hours; on local HTTP it is not marked Secure. Datadog keys stay in the `DD_API_KEY` and `DD_APP_KEY` GitHub Actions secrets.
 
+
+## GitHub Packages (npm)
+
+This repository publishes `@smithsolution/guardian-console` to GitHub Packages. The npm package contains the static production build in `dist/`; the Vercel API Functions are not a standalone server bundled with the package.
+
+### Publish a version
+
+1. Update the version in `package.json` and `package-lock.json`, for example with `npm version patch`, and merge the change.
+2. Publish a GitHub Release with the matching tag (for example, `v0.1.0` for version `0.1.0`).
+3. The **Publish npm package** workflow installs dependencies, runs the tests and typecheck, builds `dist/`, and publishes with the workflow's `GITHUB_TOKEN`. No publishing PAT is required. The workflow can also be run manually from Actions.
+
+### Install the package
+
+GitHub Packages requires authentication for npm installs, including packages in public repositories. Configure the scope in the consuming project's `.npmrc`:
+
+```ini
+@smithsolution:registry=https://npm.pkg.github.com
+```
+
+Authenticate with a GitHub personal access token that has `read:packages` permission, then run:
+
+```sh
+npm install @smithsolution/guardian-console
+```
+
+Do not commit a token to `.npmrc` or any other repository file. See [GitHub's npm registry authentication guide](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages).
+
 ## Deploy on Vercel
 
 The Vite build is static (`npm run build`, output `dist/`). Vercel deploys `api/` as Node.js Functions and applies the response security headers in `vercel.json`.
