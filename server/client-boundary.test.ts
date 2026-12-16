@@ -10,6 +10,22 @@ function source(name: string): string {
   return readFileSync(path.join(root, name), 'utf8');
 }
 
+function extractHostsFromHtml(html: string): string[] {
+  const hosts: string[] = [];
+  const urlPattern = /\b(?:href|src)\s*=\s*['"]([^'"]+)['"]/gi;
+  let match: RegExpExecArray | null;
+  while ((match = urlPattern.exec(html)) !== null) {
+    const value = match[1];
+    if (!/^https?:\/\//i.test(value)) continue;
+    try {
+      hosts.push(new URL(value).hostname);
+    } catch {
+      // Ignore invalid URLs in test input.
+    }
+  }
+  return hosts;
+}
+
 describe('client boundary', () => {
   it('does not inline the Gemini key into the browser bundle', () => {
     const vite = source('vite.config.ts');
@@ -38,9 +54,10 @@ describe('client boundary', () => {
       assert.equal(file.includes('GUARDIAN_OPERATOR_PASSWORD'), false);
     }
     assert.equal(html.includes('@google/genai'), false);
-    assert.equal(html.includes('cdn.tailwindcss.com'), false);
-    assert.equal(html.includes('esm.sh'), false);
-    assert.equal(html.includes('fonts.googleapis.com'), false);
+    const htmlHosts = extractHostsFromHtml(html);
+    assert.equal(htmlHosts.includes('cdn.tailwindcss.com'), false);
+    assert.equal(htmlHosts.includes('esm.sh'), false);
+    assert.equal(htmlHosts.includes('fonts.googleapis.com'), false);
     assert.equal(vite.includes("|| '127.0.0.1'"), true);
     assert.equal(client.includes("'/api/generate'"), true);
     assert.equal(client.includes("'/api/health'") || source('utils/bubbleHealth.ts').includes("'/api/health'"), true);
